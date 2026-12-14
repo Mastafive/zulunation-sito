@@ -188,6 +188,17 @@ def social_links(cls="social"):
     return f'<div class="{cls}">{"".join(out)}</div>'
 
 
+def donate_button():
+    d = CFG.get("donate")
+    if not d or not d.get("paypal"):
+        return ""
+    url = "https://www.paypal.com/donate/?" + urllib.parse.urlencode({"business": d["paypal"], "currency_code": "EUR", "item_name": CFG["title"]})
+    tip = E(d.get("tooltip", ""))
+    return (f'<a class="donate" href="{E(url)}" target="_blank" rel="noopener" aria-label="{E(d.get('label', 'Dona qui'))} — {tip}" data-tip="{tip}">'
+            f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>'
+            f'<span>{E(d.get("label", "Dona qui"))}</span></a>')
+
+
 def nav_html(active=None):
     items = []
     for n in CFG["nav"]:
@@ -244,7 +255,7 @@ def layout(title, body, *, desc=None, active=None, canonical="/", og_image=None,
 <header class="masthead">
   <div class="wrap mast-in">
     <a class="logo" href="{U("/")}" aria-label="{E(CFG["title"])} — home"><span class="logo-a">ZULU NATION</span><span class="logo-b">ITALIA</span></a>
-    <p class="mast-tag">Peace · Unity · Love &amp; Having Fun</p>
+    <div class="mast-right"><p class="mast-tag">Peace · Unity · Love &amp; Having Fun</p>{donate_button()}</div>
   </div>
   <nav class="mainnav" aria-label="Sezioni"><div class="wrap"><ul>
     <li><a href="{U("/")}"{" aria-current=page" if active == "home" else ""}>Home</a></li>{nav_html(active)}

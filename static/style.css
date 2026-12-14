@@ -227,3 +227,16 @@ body:has(.mainnav){}
   .foot-grid{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){.card-img img{transition:none}}
+
+/* tasto dona */
+.mast-right{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.donate{position:relative;display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink);border:2px solid var(--ink);padding:11px 18px;font-weight:900;font-size:14px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;box-shadow:4px 4px 0 var(--ink);transition:transform .15s,box-shadow .15s}
+.donate svg{width:16px;height:16px;fill:var(--red)}
+.donate:hover,.donate:focus-visible{text-decoration:none;transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.donate::after{content:attr(data-tip);position:absolute;right:0;top:calc(100% + 10px);background:var(--ink);color:#fff;font-weight:600;font-size:13px;letter-spacing:0;text-transform:none;padding:8px 12px;white-space:nowrap;opacity:0;pointer-events:none;transform:translateY(-4px);transition:opacity .15s,transform .15s;z-index:30}
+.donate:hover::after,.donate:focus-visible::after{opacity:1;transform:none}
+@media (max-width:900px){.mast-in{align-items:center}}
+@media (max-width:600px){.donate{padding:8px 11px;font-size:12px;box-shadow:3px 3px 0 var(--ink)}.donate span{white-space:nowrap}}
+.mast-in{position:relative;z-index:25}
+@media (max-width:600px){.logo-a{font-size:28px;white-space:nowrap}.logo-b{font-size:11px;margin-left:.35em}.donate{gap:6px}}
+@media (max-width:380px){.logo-a{font-size:24px}.logo-b{display:none}}
