@@ -192,7 +192,10 @@ def donate_button():
     d = CFG.get("donate")
     if not d or not d.get("paypal"):
         return ""
-    url = "https://www.paypal.com/donate/?" + urllib.parse.urlencode({"business": d["paypal"], "currency_code": "EUR", "item_name": CFG["title"]})
+    # pagamento PayPal con importo libero: funziona anche se il conto non ha il modulo "Donazioni" attivo
+    url = "https://www.paypal.com/cgi-bin/webscr?" + urllib.parse.urlencode({
+        "cmd": "_xclick", "business": d["paypal"], "item_name": "Donazione " + CFG["title"],
+        "currency_code": "EUR", "no_shipping": "1"})
     tip = E(d.get("tooltip", ""))
     return (f'<a class="donate" href="{E(url)}" target="_blank" rel="noopener" aria-label="{E(d.get('label', 'Dona qui'))} — {tip}" data-tip="{tip}">'
             f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>'
