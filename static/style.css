@@ -1,4 +1,12 @@
 /* Zulu Nation Italia — stile editoriale */
+/* font serviti dal sito: nessuna richiesta a Google */
+@font-face{font-family:"Anton";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/anton-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/inter-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:900;font-display:swap;src:url(fonts/inter-latin-900-normal.woff2) format("woff2")}
 :root{
   --ink:#0b0b0b; --paper:#fff; --soft:#f4f3ef; --rule:#e4e2dc; --muted:#6a6862;
   --accent:#f5c400; --accent-ink:#0b0b0b; --red:#d6261c;
@@ -240,3 +248,44 @@ body:has(.mainnav){}
 .mast-in{position:relative;z-index:25}
 @media (max-width:600px){.logo-a{font-size:28px;white-space:nowrap}.logo-b{font-size:11px;margin-left:.35em}.donate{gap:6px}}
 @media (max-width:380px){.logo-a{font-size:24px}.logo-b{display:none}}
+
+/* consenso cookie */
+.cc{position:fixed;left:16px;right:16px;bottom:16px;z-index:90;display:flex;justify-content:center}
+.cc[hidden]{display:none}
+.cc-in{position:relative;max-width:980px;width:100%;background:var(--ink);color:#fff;border:3px solid var(--accent);padding:20px 56px 20px 24px;display:flex;gap:24px;align-items:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.cc-text strong{display:block;font-family:var(--display);font-weight:400;font-size:24px;text-transform:uppercase;margin-bottom:4px}
+.cc-text p{margin:0;font-size:14.5px;line-height:1.5;color:#e2e0d9}
+.cc-text a{color:var(--accent);text-decoration:underline}
+.cc-btns{display:flex;gap:10px;flex-shrink:0}
+.cc .btn{background:var(--accent);color:var(--ink);border-color:var(--accent);min-width:150px;text-align:center;cursor:pointer;font-family:var(--sans)}
+.cc .btn-ghost{background:#fff;border-color:#fff}
+.cc .btn:hover{background:transparent;color:#fff}
+.cc-x{position:absolute;top:8px;right:10px;background:none;border:0;color:#fff;font-size:28px;line-height:1;cursor:pointer;padding:4px 8px}
+.linklike{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+.foot-legal a,.foot-legal .linklike{color:#d8d6cf}
+.foot-legal a:hover,.foot-legal .linklike:hover{color:var(--accent)}
+/* contenuti esterni bloccati */
+.prose .embed.ext{background:#151515;color:#fff;display:flex;align-items:center;justify-content:center}
+.ext-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center}
+.ext-ph svg{width:46px;height:46px;fill:var(--accent)}
+.ext-title{margin:0 !important;font-weight:800;font-size:18px}
+.ext-load{background:var(--accent);color:var(--ink);border:0;padding:11px 18px;font:800 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.ext-load:hover{background:#fff}
+.ext-note{margin:0 !important;font-size:13px;color:#bdbab2;line-height:1.4}
+.ext-note a{color:#fff}
+.ext-always{font-size:13px;color:#bdbab2;display:flex;gap:6px;align-items:center;cursor:pointer}
+/* pagine legali */
+.legal-meta{color:var(--muted);font-size:15px}
+.legal .prose h2{font-size:24px}
+.legal-table{width:100%;border-collapse:collapse;font-size:15.5px;margin:1em 0 1.4em}
+.legal-table th,.legal-table td{border:1px solid var(--rule);padding:10px 12px;text-align:left;vertical-align:top}
+.legal-table th{background:var(--soft);font-weight:800}
+.legal .prose .linklike{text-decoration-color:var(--accent);text-decoration-thickness:3px;font-weight:600}
+@media (max-width:800px){
+  .cc{left:8px;right:8px;bottom:8px}
+  .cc-in{flex-direction:column;align-items:stretch;padding:18px 18px 16px}
+  .cc-btns{flex-direction:column-reverse}
+  .cc .btn{min-width:0;width:100%}
+  .legal-table{display:block;overflow-x:auto}
+  .ext-always,.ext-note{font-size:12px}
+}

@@ -133,6 +133,8 @@ def normalize_img_url(url):
     if url.startswith("//"):
         url = "https:" + url
     url = url.replace("http://", "https://")
+    if not IMG_HOST_RE.search(url):
+        return url  # immagini di altri siti: indirizzo invariato
     # formato /img/b/.../s1600/nome.jpg oppure /w640-h480/nome.jpg
     url = re.sub(r"/(s\d+(-[a-zA-Z0-9-]+)?|w\d+(-h\d+)?(-[a-zA-Z0-9-]+)?|h\d+(-[a-zA-Z0-9-]+)?)/([^/]+)$",
                  r"/s1600/\6", url)
@@ -278,8 +280,13 @@ def clean_html(html, images):
             if local:
                 img["src"] = local
                 first_img = first_img or local
-        elif src.startswith("http://"):
-            img["src"] = "https://" + src[7:]
+        elif src.startswith(("http://", "https://", "//")):
+            # immagine ospitata altrove: copia locale, così il visitatore non contatta siti terzi
+            local = images.get(src)
+            if local:
+                img["src"] = local
+            elif src.startswith("http://"):
+                img["src"] = "https://" + src[7:]
         parent = img.parent
         if parent and parent.name == "a" and IMG_HOST_RE.search(parent.get("href", "")):
             local = images.get(parent["href"])
@@ -423,6 +430,42 @@ def process(entry, kind, images, existing, full):
 START = time.time()
 
 
+def localize_existing(images):
+    """Copia in locale le immagini esterne rimaste negli articoli già importati."""
+    changed = 0
+    for d in (POSTS_DIR, PAGES_DIR):
+        for f in d.glob("*.json"):
+            data = json.loads(f.read_text(encoding="utf-8"))
+            if not data.get("cover"):
+                m = re.search(r"youtube(?:-nocookie)?\.com/embed/([A-Za-z0-9_-]{6,})", data["html"])
+                if m:
+                    cov = images.get(f"https://i.ytimg.com/vi/{m.group(1)}/hqdefault.jpg")
+                    if cov:
+                        data["cover"] = cov
+                        f.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+                        changed += 1
+            if 'src="http' not in data["html"] and "src=\"//" not in data["html"]:
+                continue
+            soup = BeautifulSoup(data["html"], "html.parser")
+            dirty = False
+            for img in soup.find_all("img", src=True):
+                src = img["src"]
+                if src.startswith(("http://", "https://", "//")):
+                    local = images.get(src)
+                    if local:
+                        img["src"] = local
+                        dirty = True
+            if dirty:
+                data["html"] = str(soup)
+                if not data.get("cover"):
+                    first = soup.find("img", src=re.compile(r"^/assets/"))
+                    data["cover"] = first["src"] if first else None
+                f.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+                changed += 1
+    if changed:
+        log(f"Immagini esterne copiate in locale in {changed} contenuti.")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", action="store_true", help="rilegge tutti gli articoli")
@@ -462,6 +505,7 @@ def main():
             for name in set(existing) - keep:
                 log(" - rimosso (non più sul blog):", name)
                 (d / name).unlink()
+    localize_existing(images)
     images.save()
     log("Fatto.")
 

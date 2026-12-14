@@ -44,3 +44,10 @@ python scripts/sync.py        # importa (incrementale)
 python scripts/build.py       # genera _site/
 python -m http.server -d _site 8000
 ```
+
+## Privacy e cookie
+
+- Informativa privacy (`/privacy/`) e Cookie policy (`/cookie-policy/`) sono generate da `scripts/legal.py` con i dati di `site.json` → `legal` (titolare, indirizzo, codice fiscale, email, PEC, data di aggiornamento).
+- Font e immagini sono serviti dal sito: nessuna richiesta a Google Fonts o ad altri siti senza consenso.
+- I video incorporati (YouTube, Vimeo, Blogger) restano bloccati finché il visitatore non li accetta dal banner o dal singolo riquadro. YouTube usa la modalità youtube-nocookie.
+- La scelta del banner è salvata nel browser (`zn-consent`, 6 mesi) e si cambia da "Gestisci cookie" nel footer.

@@ -1,3 +1,51 @@
+// consenso cookie e contenuti esterni (Linee guida Garante privacy 2021)
+(function () {
+  var KEY = 'zn-consent', MAX = 182 * 24 * 3600 * 1000;
+  var banner = document.getElementById('cc');
+  function read() {
+    try {
+      var v = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (v && v.t && Date.now() - v.t < MAX) return v.c;
+    } catch (e) {}
+    return null;
+  }
+  function save(c) { try { localStorage.setItem(KEY, JSON.stringify({ c: c, t: Date.now() })); } catch (e) {} }
+  function load(ph) {
+    var f = document.createElement('iframe');
+    f.src = ph.dataset.src;
+    f.title = 'Contenuto da ' + (ph.dataset.provider || 'sito esterno');
+    f.setAttribute('allowfullscreen', '');
+    f.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen');
+    f.setAttribute('loading', 'lazy');
+    ph.replaceWith(f);
+  }
+  function loadAll() { document.querySelectorAll('.ext-ph').forEach(load); }
+  function show() { if (banner) { banner.hidden = false; } }
+  function hide() { if (banner) banner.hidden = true; }
+
+  var choice = read();
+  if (choice === 'all') loadAll(); else if (!choice) show();
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cc]');
+    if (b) {
+      var prev = read();
+      save(b.dataset.cc);
+      hide();
+      if (b.dataset.cc === 'all') loadAll();
+      else if (prev === 'all') location.reload();  // revoca: toglie i contenuti già caricati
+      return;
+    }
+    if (e.target.closest('[data-cc-open]')) { e.preventDefault(); show(); return; }
+    var l = e.target.closest('.ext-load');
+    if (l) {
+      var ph = l.closest('.ext-ph');
+      var always = ph.querySelector('.ext-always input');
+      if (always && always.checked) { save('all'); hide(); loadAll(); } else load(ph);
+    }
+  });
+})();
+
 // Zulu Nation Italia — piccole funzioni lato browser
 (function () {
   // copia link

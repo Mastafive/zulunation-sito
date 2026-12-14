@@ -75,5 +75,14 @@
     "label": "Dona qui",
     "tooltip": "Sostienici nelle nostre attività",
     "paypal": "info.hhcei@gmail.com"
+  },
+  "legal": {
+    "titolare": "Universal Zulu Nation Italia",
+    "indirizzo": "",
+    "codice_fiscale": "",
+    "email": "uznitalia@gmail.com",
+    "pec": "",
+    "ultimo_aggiornamento": "14 dicembre 2026",
+    "beneficiario_donazioni": "Associazione HipHop Conditio et Intellectvs (HHCEI)"
   }
 }

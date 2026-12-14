@@ -22,6 +22,10 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import legal  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "_site"
 CFG = json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
@@ -81,11 +85,7 @@ def load(kind):
 
 POSTS = sorted(load("posts"), key=lambda p: p["published"], reverse=True)
 YT_RE = re.compile(r"youtube(?:-nocookie)?\.com/embed/([A-Za-z0-9_-]{6,})")
-for _p in POSTS:
-    if not _p.get("cover"):
-        m = YT_RE.search(_p.get("html", ""))
-        if m:
-            _p["cover"] = f"https://i.ytimg.com/vi/{m.group(1)}/hqdefault.jpg"
+# le copertine dei video YouTube vengono scaricate in locale da sync.py
 PAGES = load("pages")
 LABELS = defaultdict(list)
 for p in POSTS:
@@ -199,6 +199,73 @@ def donate_button():
             f'<span>{E(d.get("label", "Dona qui"))}</span></a>')
 
 
+def cookie_banner():
+    return f'''<div class="cc" id="cc" hidden role="dialog" aria-modal="false" aria-labelledby="cc-title">
+  <div class="cc-in">
+    <div class="cc-text"><strong id="cc-title">Cookie e contenuti esterni</strong>
+    <p>Questo sito usa solo strumenti tecnici necessari al funzionamento. I video incorporati da YouTube, Vimeo e simili installano cookie di terze parti: li carichiamo solo se li accetti. Puoi cambiare idea quando vuoi da “Gestisci cookie” in fondo alla pagina. <a href="{U("/cookie-policy/")}">Cookie policy</a> · <a href="{U("/privacy/")}">Privacy</a></p></div>
+    <div class="cc-btns"><button type="button" class="btn btn-ghost" data-cc="necessary">Solo necessari</button><button type="button" class="btn" data-cc="all">Accetta tutti</button></div>
+    <button type="button" class="cc-x" data-cc="necessary" aria-label="Chiudi e continua senza accettare">×</button>
+  </div>
+</div>'''
+
+
+PROVIDERS = [("youtube", "YouTube"), ("youtu.be", "YouTube"), ("vimeo", "Vimeo"), ("blogger.com", "Blogger (Google)"),
+             ("google.", "Google"), ("facebook", "Facebook"), ("instagram", "Instagram"), ("spotify", "Spotify"),
+             ("soundcloud", "SoundCloud"), ("mixcloud", "Mixcloud"), ("bandcamp", "Bandcamp")]
+
+
+def provider_of(src):
+    host = urllib.parse.urlparse(src).netloc.lower()
+    for key, name in PROVIDERS:
+        if key in host:
+            return name
+    return host.replace("www.", "") or "sito esterno"
+
+
+def gate_embeds(html_body):
+    """Sostituisce gli iframe di terze parti con un riquadro che li carica solo dopo il consenso."""
+    if ("<iframe" not in html_body and "<embed" not in html_body and "<object" not in html_body
+            and 'src="http' not in html_body and 'src="//' not in html_body):
+        return html_body
+    soup = BeautifulSoup(html_body, "html.parser")
+    # immagini rimaste su siti esterni (sync.py non è riuscito a copiarle): non le carichiamo
+    for img in soup.find_all("img", src=re.compile(r"^(https?:)?//")):
+        parent = img.parent
+        img.decompose()
+        if parent is not None and parent.name == "a" and not parent.get_text(strip=True) and not parent.find(True):
+            parent.decompose()
+    for fr in soup.find_all("iframe"):
+        src = (fr.get("src") or "").strip()
+        if src.startswith("//"):
+            src = "https:" + src
+        if not src.startswith("http"):
+            fr.decompose()
+            continue
+        src = re.sub(r"^https?://(www\.)?youtube\.com/embed/", "https://www.youtube-nocookie.com/embed/", src)
+        src = src.replace("http://", "https://", 1)
+        prov = provider_of(src)
+        ph = BeautifulSoup(
+            f'<div class="ext-ph" data-src="{E(src)}" data-provider="{E(prov)}">'
+            f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
+            f'<p class="ext-title">Contenuto da {E(prov)}</p>'
+            f'<button type="button" class="ext-load">Carica il contenuto</button>'
+            f'<p class="ext-note">Caricandolo accetti i cookie di {E(prov)}. <a href="{U("/cookie-policy/")}">Cookie policy</a></p>'
+            f'<label class="ext-always"><input type="checkbox"> Carica sempre i contenuti esterni</label></div>',
+            "html.parser")
+        parent = fr.parent
+        if parent is not None and parent.name == "div" and "embed" in (parent.get("class") or []):
+            parent["class"] = ["embed", "ext"]
+            fr.replace_with(ph)
+        else:
+            wrap = soup.new_tag("div", attrs={"class": "embed ext"})
+            fr.replace_with(wrap)
+            wrap.append(ph)
+    for t in soup.find_all(["embed", "object", "script"]):
+        t.decompose()
+    return str(soup)
+
+
 def nav_html(active=None):
     items = []
     for n in CFG["nav"]:
@@ -238,9 +305,7 @@ def layout(title, body, *, desc=None, active=None, canonical="/", og_image=None,
 {og}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0b0b">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preload" href="{U("/static/fonts/anton-latin-400-normal.woff2")}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{U("/static/style.css")}">
 <link rel="alternate" type="application/rss+xml" title="{E(CFG["title"])}" href="{U("/feed.xml")}">
 <link rel="icon" href="{U("/static/favicon.svg")}" type="image/svg+xml">
@@ -274,8 +339,11 @@ def layout(title, body, *, desc=None, active=None, canonical="/", og_image=None,
     <div><h3>Esplora</h3><ul>{label_links}</ul></div>
     <div><h3>Zulu Nation</h3><ul>{pages_links}<li><a href="{U("/archivio/")}">Archivio</a></li><li><a href="{U("/feed.xml")}">Feed RSS</a></li></ul></div>
   </div>
-  <div class="wrap foot-bottom"><span>© {year} Universal Zulu Nation Italia</span><span>{len(POSTS)} articoli dal {POSTS[-1]["published"][:4] if POSTS else year}</span></div>
+  <div class="wrap foot-bottom"><span>© {year} Universal Zulu Nation Italia</span>
+  <span class="foot-legal"><a href="{U("/privacy/")}">Privacy</a> · <a href="{U("/cookie-policy/")}">Cookie policy</a> · <button type="button" class="linklike" data-cc-open>Gestisci cookie</button></span>
+  <span>{len(POSTS)} articoli dal {POSTS[-1]["published"][:4] if POSTS else year}</span></div>
 </footer>
+{cookie_banner()}
 <script src="{U("/static/site.js")}" defer></script>
 </body>
 </html>'''
@@ -371,7 +439,7 @@ def build_post(p, idx):
             related.append(q)
             seen.add(q["path"])
     latest = [q for q in POSTS if q["path"] != p["path"]][:6]
-    body_html = prefix_body(strip_cover(p["html"], p.get("cover")))
+    body_html = gate_embeds(prefix_body(strip_cover(p["html"], p.get("cover"))))
     hero = f'<figure class="post-hero">{img_tag(p["cover"], p["title"], eager=True)}</figure>' if p.get("cover") else ""
     tags = "".join(f'<a href="{label_url(l)}">{E(l)}</a>' for l in p["labels"])
     nav = ""
@@ -412,12 +480,27 @@ def build_post(p, idx):
 
 
 def build_page(p):
-    body_html = prefix_body(p["html"])
+    body_html = gate_embeds(prefix_body(p["html"]))
     body = f'''<article class="post static-page">
   <header class="post-head wrap-narrow"><p class="kicker">Zulu Nation Italia</p><h1 class="post-title">{E(p["title"])}</h1></header>
   <div class="wrap-narrow"><div class="prose">{body_html}</div></div>
 </article>'''
     write(p["path"], layout(p["title"], body, desc=p["excerpt"], active=p["path"], canonical=p["path"], og_image=p.get("cover")))
+
+
+def build_legal():
+    L = CFG.get("legal")
+    if not L:
+        return
+    for path, title, desc, fn in (
+        ("/privacy/", "Informativa privacy", "Come Zulu Nation Italia tratta i dati personali dei visitatori.", legal.privacy_html),
+        ("/cookie-policy/", "Cookie policy", "Cookie e contenuti esterni usati dal sito di Zulu Nation Italia.", legal.cookie_html),
+    ):
+        body = f'''<article class="post static-page legal">
+  <header class="post-head wrap-narrow"><p class="kicker">Note legali</p><h1 class="post-title">{E(title)}</h1></header>
+  <div class="wrap-narrow"><div class="prose">{fn(L, U)}</div></div>
+</article>'''
+        write(path, layout(title, body, desc=desc, canonical=path))
 
 
 def build_home():
@@ -526,7 +609,7 @@ def build_feeds():
 <language>it</language><lastBuildDate>{now}</lastBuildDate>{"".join(items)}</channel></rss>'''
     (OUT / "feed.xml").write_text(rss, encoding="utf-8")
     urls = [("/", None)] + [(p["path"], p["updated"]) for p in POSTS] + [(p["path"], p["updated"]) for p in PAGES] + \
-        [(f"/label/{slugify(l)}/", None) for l in LABELS]
+        [(f"/label/{slugify(l)}/", None) for l in LABELS] + [("/privacy/", None), ("/cookie-policy/", None)]
     sm = "".join(f"<url><loc>{SITE_URL}{u}</loc>{f'<lastmod>{d[:10]}</lastmod>' if d else ''}</url>" for u, d in urls)
     (OUT / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>', encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n", encoding="utf-8")
@@ -551,6 +634,7 @@ def main():
     build_labels()
     build_archives()
     build_search()
+    build_legal()
     build_feeds()
     nf = '<div class="wrap notfound"><p class="eyebrow">Errore 404</p><h1 class="hash-title">Pagina non trovata</h1><p>La pagina che cerchi non c\'è o è stata spostata.</p><p><a class="btn" href="' + U("/cerca/") + '">Cerca nel sito</a> <a class="btn btn-ghost" href="' + U("/") + '">Torna alla home</a></p></div>'
     write("/404.html", layout("Pagina non trovata", nf))
