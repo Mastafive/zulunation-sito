@@ -37,6 +37,8 @@ SITE_URL = (os.environ.get("SITE_URL") or ("https://" + DOMAIN if DOMAIN else CF
 if BASE and not SITE_URL.endswith(BASE):
     SITE_URL = SITE_URL + BASE
 ORIGIN = SITE_URL[: -len(BASE)] if BASE else SITE_URL
+import hashlib
+ASSET_V = hashlib.sha1(b"".join((ROOT / "static" / n).read_bytes() for n in ("style.css", "site.js"))).hexdigest()[:10]
 PER_PAGE = int(CFG.get("posts_per_page", 24))
 MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
         "agosto", "settembre", "ottobre", "novembre", "dicembre"]
@@ -335,7 +337,7 @@ def layout(title, body, *, desc=None, active=None, canonical="/", og_image=None,
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="preload" href="{U("/static/fonts/anton-latin-400-normal.woff2")}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{U("/static/style.css")}">
+<link rel="stylesheet" href="{U("/static/style.css")}?v={ASSET_V}">
 <link rel="alternate" type="application/rss+xml" title="{E(CFG["title"])}" href="{U("/feed.xml")}">
 <link rel="icon" href="{U("/static/favicon.svg")}" type="image/svg+xml">
 {extra_head}
@@ -373,7 +375,7 @@ def layout(title, body, *, desc=None, active=None, canonical="/", og_image=None,
   <span>{len(POSTS)} articoli dal {POSTS[-1]["published"][:4] if POSTS else year}</span></div>
 </footer>
 {cookie_banner()}
-<script src="{U("/static/site.js")}" defer></script>
+<script src="{U("/static/site.js")}?v={ASSET_V}" defer></script>
 </body>
 </html>'''
 
