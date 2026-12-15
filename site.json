@@ -84,5 +84,32 @@
     "pec": "",
     "ultimo_aggiornamento": "14 dicembre 2026",
     "beneficiario_donazioni": "Associazione HipHop Conditio et Intellectvs (HHCEI)"
-  }
+  },
+  "partners_title": "Siti partner",
+  "partners": [
+    {
+      "name": "HipHopSeeds",
+      "url": "https://hiphopseeds.com/",
+      "image": "/static/partners/hiphopseeds.webp",
+      "text": "Libri, shop e approfondimenti sull'Hip Hop come cultura e visione."
+    },
+    {
+      "name": "Tecniche Perfette",
+      "url": "https://tecnicheperfette.com/",
+      "image": "/static/partners/tecnicheperfette.webp",
+      "text": "Il primo torneo nazionale di rap e freestyle italiano, dal 2003."
+    },
+    {
+      "name": "HHCEI",
+      "url": "https://hhcei.eu/",
+      "image": "/static/partners/hhcei.webp",
+      "text": "Hip Hop Conditio et Intellectvs: associazione culturale, laboratori ed eventi."
+    },
+    {
+      "name": "B.M.Records",
+      "url": "https://bmrecords.eu/",
+      "image": "/static/partners/bmrecords.webp",
+      "text": "Back Movement Records: etichetta indipendente, uscite e catalogo."
+    }
+  ]
 }

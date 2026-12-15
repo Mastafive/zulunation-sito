@@ -146,6 +146,24 @@ def numbered_list(posts, title):
     return f'<aside class="numbered"><h2 class="mini-head">{E(title)}</h2><ol>{items}</ol></aside>'
 
 
+def partners_rail():
+    ps = CFG.get("partners") or []
+    if not ps:
+        return ""
+    cards = "".join(
+        f'<a class="partner" href="{E(p["url"])}" target="_blank" rel="noopener">'
+        f'<span class="partner-img"><img src="{E(U(p["image"]))}" alt="Anteprima del sito {E(p["name"])}" loading="lazy" decoding="async"></span>'
+        f'<span class="partner-body"><span class="partner-name">{E(p["name"])}</span>'
+        f'<span class="partner-text">{E(p.get("text", ""))}</span>'
+        f'<span class="partner-go">Visita il sito <span aria-hidden="true">↗</span></span></span></a>'
+        for p in ps)
+    return f'<aside class="partners" aria-label="{E(CFG.get("partners_title", "Partner"))}"><h2 class="mini-head">{E(CFG.get("partners_title", "Partner"))}</h2><div class="partners-list">{cards}</div></aside>'
+
+
+def side_col(*parts):
+    return f'<div class="side-col">{"".join(parts)}</div>'
+
+
 def section_head(title, href=None, tag="h2"):
     more = f'<a class="more" href="{href}">Vedi tutto <span aria-hidden="true">→</span></a>' if href else ""
     return f'<div class="sec-head"><{tag} class="sec-title">{E(title)}</{tag}>{more}</div>'
@@ -378,8 +396,8 @@ def list_page(title, posts, base, active=None, intro=""):
   <header class="page-head"><p class="eyebrow">{E(intro or "Sezione")}</p><h1 class="hash-title">{E(title)}</h1>
   <p class="count">{len(posts)} articoli{f" · pagina {n} di {pages}" if pages > 1 else ""}</p></header>
   {lead}
-  <div class="grid grid-4">{grid}</div>
-  {pager(n, pages, base)}
+  <div class="with-side"><div><div class="grid grid-3">{grid}</div>
+  {pager(n, pages, base)}</div>{side_col(partners_rail())}</div>
 </div>'''
         path = base if n == 1 else f"{base}page/{n}/"
         write(path, layout(title if n == 1 else f"{title} — pagina {n}", body, active=active, canonical=path))
@@ -473,7 +491,7 @@ def build_post(p, idx):
       {share_links(p)}
       {nav}
     </div>
-    <div class="post-side">{numbered_list(latest, "Ultimi articoli")}</div>
+    <div class="post-side">{side_col(numbered_list(latest, "Ultimi articoli"), partners_rail())}</div>
   </div>
 </article>
 <section class="wrap related">{section_head("Leggi anche", label_url(k))}<div class="grid grid-4">{"".join(card(q) for q in related)}</div></section>'''
@@ -522,7 +540,7 @@ def build_home():
 </section>'''
     latest_block = f'''<section class="wrap split">
   <div>{section_head("Ultime uscite", U("/articoli/"))}<div class="grid grid-3">{"".join(card(p) for p in latest)}</div></div>
-  {numbered_list(trending, nav_title_for(tl) if tl else "Da leggere")}
+  {side_col(numbered_list(trending, nav_title_for(tl) if tl else "Da leggere"), partners_rail())}
 </section>'''
     dark = ""
     dl = find_label(CFG.get("dark_section_label", ""))
