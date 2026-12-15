@@ -112,3 +112,35 @@
   var timer;
   q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(render, 120); });
 })();
+
+// carosello siti partner
+document.querySelectorAll('.partners').forEach(function (box) {
+  var track = box.querySelector('.ptrack');
+  var slides = box.querySelectorAll('.pslide');
+  var dots = box.querySelectorAll('.pdot');
+  var count = box.querySelector('.pcount');
+  var n = slides.length, cur = 0, timer;
+  function go(i) {
+    cur = (i + n) % n;
+    track.scrollTo({ left: track.clientWidth * cur, behavior: 'smooth' });
+    mark();
+  }
+  function mark() {
+    dots.forEach(function (d, k) { d.setAttribute('aria-current', k === cur ? 'true' : 'false'); });
+    if (count) count.textContent = (cur + 1) + ' / ' + n;
+  }
+  box.querySelector('.prev').addEventListener('click', function () { go(cur - 1); restart(); });
+  box.querySelector('.next').addEventListener('click', function () { go(cur + 1); restart(); });
+  dots.forEach(function (d, k) { d.addEventListener('click', function () { go(k); restart(); }); });
+  var st;
+  track.addEventListener('scroll', function () {
+    clearTimeout(st);
+    st = setTimeout(function () { var i = Math.round(track.scrollLeft / track.clientWidth); if (i !== cur) { cur = i; mark(); } }, 80);
+  });
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function restart() { clearInterval(timer); if (!reduce) timer = setInterval(function () { go(cur + 1); }, 6000); }
+  box.addEventListener('mouseenter', function () { clearInterval(timer); });
+  box.addEventListener('mouseleave', restart);
+  box.addEventListener('focusin', function () { clearInterval(timer); });
+  mark(); restart();
+});

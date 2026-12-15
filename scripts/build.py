@@ -150,14 +150,22 @@ def partners_rail():
     ps = CFG.get("partners") or []
     if not ps:
         return ""
-    cards = "".join(
-        f'<a class="partner" href="{E(p["url"])}" target="_blank" rel="noopener">'
+    title = E(CFG.get("partners_title", "Partner"))
+    n = len(ps)
+    slides = "".join(
+        f'<a class="pslide" href="{E(p["url"])}" target="_blank" rel="noopener" role="group" aria-roledescription="slide" aria-label="{i} di {n}: {E(p["name"])}">'
         f'<span class="partner-img"><img src="{E(U(p["image"]))}" alt="Anteprima del sito {E(p["name"])}" loading="lazy" decoding="async"></span>'
         f'<span class="partner-body"><span class="partner-name">{E(p["name"])}</span>'
         f'<span class="partner-text">{E(p.get("text", ""))}</span>'
         f'<span class="partner-go">Visita il sito <span aria-hidden="true">↗</span></span></span></a>'
-        for p in ps)
-    return f'<aside class="partners" aria-label="{E(CFG.get("partners_title", "Partner"))}"><h2 class="mini-head">{E(CFG.get("partners_title", "Partner"))}</h2><div class="partners-list">{cards}</div></aside>'
+        for i, p in enumerate(ps, 1))
+    dots = "".join(f'<button type="button" class="pdot" aria-label="Vai a {E(p["name"])}"></button>' for p in ps)
+    return f'''<aside class="partners" aria-roledescription="carosello" aria-label="{title}">
+  <div class="partners-head"><h2 class="mini-head">{title}</h2>
+    <div class="parrows"><button type="button" class="parrow prev" aria-label="Partner precedente">←</button><button type="button" class="parrow next" aria-label="Partner successivo">→</button></div></div>
+  <div class="pbox"><div class="ptrack">{slides}</div></div>
+  <div class="pdots">{dots}<span class="pcount" aria-live="polite">1 / {n}</span></div>
+</aside>'''
 
 
 def side_col(*parts):
